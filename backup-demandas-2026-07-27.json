@@ -1,0 +1,194 @@
+[
+ {
+  "id": "5fjrhj1s",
+  "titulo": "Correção Dissertação",
+  "dia": "2026-07-27",
+  "cat": "Doutorado",
+  "status": "pendente",
+  "prio": true,
+  "prazo": true
+ },
+ {
+  "id": "40dg1uir",
+  "titulo": "E-mail Roan",
+  "dia": "2026-07-28",
+  "cat": "Doutorado",
+  "status": "pendente",
+  "prio": true,
+  "prazo": false
+ },
+ {
+  "id": "6v9szhiy",
+  "titulo": "Aula Saúde",
+  "dia": "2026-07-29",
+  "cat": "Secretaria",
+  "status": "pendente",
+  "prio": true,
+  "prazo": true
+ },
+ {
+  "id": "4y153dxx",
+  "titulo": "E-mail Mesquista sobre artigo da ONU",
+  "dia": "2026-07-27",
+  "cat": "Doutorado",
+  "status": "concluida",
+  "prio": false,
+  "prazo": false,
+  "concluidaEm": "2026-07-27T18:36:25.309Z"
+ },
+ {
+  "id": "nirmwjrb",
+  "titulo": "Revisão de Termo de Interesse MJSP",
+  "dia": "2026-07-27",
+  "cat": "Tráfico de Pessoas",
+  "status": "concluida",
+  "prio": false,
+  "prazo": false,
+  "concluidaEm": "2026-07-27T18:36:42.215Z"
+ },
+ {
+  "id": "s5cg5ofy",
+  "titulo": "Separar documentos para seleção do UPE",
+  "dia": "2026-08-01",
+  "cat": "Extensão e Seleções",
+  "status": "pendente",
+  "prio": true,
+  "prazo": false
+ },
+ {
+  "id": "vxewalx4",
+  "titulo": "Ida a Gravatá",
+  "dia": "2026-08-01",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "psa3m6b6",
+  "titulo": "Aniversário de Ingrid",
+  "dia": "2026-08-01",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "0s2z7mko",
+  "titulo": "Reunião Mesquita - Crime ONU - 18h30",
+  "dia": "2026-08-05",
+  "cat": "Doutorado",
+  "status": "pendente",
+  "prio": true,
+  "prazo": true
+ },
+ {
+  "id": "nuwp3am2",
+  "titulo": "Organizar tópicos para Reunião Mesquita",
+  "dia": "2026-08-02",
+  "cat": "Doutorado",
+  "status": "pendente",
+  "prio": true,
+  "prazo": false
+ },
+ {
+  "id": "u3fc7k22",
+  "titulo": "Fazer almoços da Semana",
+  "dia": "2026-08-02",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "6k2j4zkq",
+  "titulo": "Atualização Plano de trabalho",
+  "dia": "2026-07-27",
+  "cat": "Secretaria",
+  "status": "concluida",
+  "prio": false,
+  "prazo": false,
+  "concluidaEm": "2026-07-27T18:38:59.817Z"
+ },
+ {
+  "id": "0oko8m9s",
+  "titulo": "Verificar as correções do Artigo da cadeira de Medeiros",
+  "dia": "2026-07-30",
+  "cat": "Doutorado",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "5z78or62",
+  "titulo": "Submeter a resenha da cadeira de Medeiros",
+  "dia": "2026-07-30",
+  "cat": "Doutorado",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "fbg3ebih",
+  "titulo": "Verificar as atualizações necessárias artigo Convenção de Crimes Cibernéticos da ONU",
+  "dia": "2026-07-31",
+  "cat": "Doutorado",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "j1plpor8",
+  "titulo": "Deixar as cachorras no Hotelzinho",
+  "dia": "2026-08-10",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "qz9sx5bj",
+  "titulo": "Apresentação - Estudos Empíricos no Direito Pará",
+  "dia": "2026-08-11",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": true,
+  "prazo": false
+ },
+ {
+  "id": "r8xe8kzv",
+  "titulo": "Viagem Pará",
+  "dia": "2026-08-12",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "k8egz2xl",
+  "titulo": "Viagem Pará",
+  "dia": "2026-08-13",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "q9trj7p0",
+  "titulo": "Viagem Pará",
+  "dia": "2026-08-14",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ },
+ {
+  "id": "yktvm16c",
+  "titulo": "Viagem Pará",
+  "dia": "2026-08-15",
+  "cat": "Pessoal",
+  "status": "pendente",
+  "prio": false,
+  "prazo": false
+ }
+]
