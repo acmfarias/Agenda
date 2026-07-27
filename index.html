@@ -1,0 +1,653 @@
+<meta charset="utf-8">
+<title>Painel Semanal de Demandas</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2E5E4E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Demandas">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="icon" href="icone-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --papel:#E7E9E3;
+  --superficie:#FCFCFA;
+  --tinta:#1B211E;
+  --tinta-fraca:#6E736C;
+  --linha:#C9CDC4;
+  --pinheiro:#2E5E4E;
+  --pinheiro-claro:#E2ECE6;
+  --carimbo:#A3341F;
+  --ambar:#B07A16;
+  --raio:3px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--papel);
+  color:var(--tinta);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;
+  font-size:14px;
+  line-height:1.45;
+  padding:18px 14px 60px;
+}
+.wrap{max-width:1020px;margin:0 auto}
+
+/* ---------- cabeçalho ---------- */
+.topo{
+  display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;
+  justify-content:space-between;
+  border-bottom:2px solid var(--tinta);
+  padding-bottom:10px;margin-bottom:2px;
+}
+.marca{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--tinta-fraca);display:block;margin-bottom:3px}
+h1{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;
+  font-size:30px;line-height:1;letter-spacing:-.01em}
+h1 .periodo{color:var(--tinta-fraca);font-weight:500}
+.nav{display:flex;gap:6px;align-items:center}
+button{font:inherit;cursor:pointer;border:1px solid var(--linha);background:var(--superficie);
+  color:var(--tinta);border-radius:var(--raio);padding:6px 11px;transition:background .12s,border-color .12s}
+button:hover{border-color:var(--tinta)}
+button:focus-visible{outline:2px solid var(--pinheiro);outline-offset:2px}
+.nav button{font-family:"IBM Plex Mono",monospace;font-size:12px}
+.nav .hoje{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+
+/* ---------- barra de carga ---------- */
+.carga{margin:14px 0 18px}
+.carga-linha{height:5px;background:#D5D9D0;border-radius:99px;overflow:hidden}
+.carga-linha i{display:block;height:100%;background:var(--pinheiro);
+  transition:width .4s cubic-bezier(.4,0,.2,1)}
+.carga-txt{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--tinta-fraca);
+  margin-top:6px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* ---------- régua de dias (assinatura) ---------- */
+.regua{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;position:relative;z-index:2}
+.aba{
+  background:#DCE0D8;border:1px solid var(--linha);border-bottom:none;
+  border-radius:var(--raio) var(--raio) 0 0;
+  padding:8px 6px 9px;text-align:left;margin-bottom:-1px;
+  display:flex;flex-direction:column;gap:5px;min-height:64px;
+}
+.aba:hover{background:#E4E8E0}
+.aba .dsem{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--tinta-fraca)}
+.aba .dnum{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;font-size:19px;line-height:.9}
+.aba.hoje .dnum{color:var(--pinheiro)}
+.aba[aria-selected="true"]{background:var(--superficie);border-color:var(--tinta);
+  border-bottom:1px solid var(--superficie)}
+.aba[aria-selected="true"] .dsem{color:var(--tinta)}
+.pontos{display:flex;gap:2.5px;flex-wrap:wrap;margin-top:auto;min-height:6px}
+.pontos i{width:6px;height:6px;border-radius:99px;background:var(--tinta-fraca)}
+.pontos i.prazo{background:var(--carimbo)}
+.pontos i.feita{background:transparent;box-shadow:inset 0 0 0 1px var(--linha)}
+
+/* ---------- painel ---------- */
+.painel{background:var(--superficie);border:1px solid var(--tinta);border-radius:0 0 var(--raio) var(--raio);
+  display:grid;grid-template-columns:1.55fr 1fr;position:relative;z-index:1}
+.col{padding:18px}
+.col+.col{border-left:1px solid var(--linha)}
+.rotulo{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--tinta-fraca);
+  border-bottom:1px solid var(--linha);padding-bottom:6px;margin-bottom:12px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+
+/* ---------- tarefa ---------- */
+.tarefa{display:flex;gap:9px;align-items:flex-start;padding:7px 0;
+  border-bottom:1px dotted var(--linha)}
+.tarefa:last-of-type{border-bottom:none}
+.check{appearance:none;flex:0 0 auto;width:15px;height:15px;margin-top:2px;
+  border:1.5px solid var(--tinta-fraca);border-radius:2px;background:var(--superficie);cursor:pointer}
+.check:hover{border-color:var(--pinheiro)}
+.check:checked{background:var(--pinheiro);border-color:var(--pinheiro)}
+.check:checked::after{content:"";display:block;width:4px;height:8px;margin:0 auto;
+  border:solid var(--superficie);border-width:0 1.5px 1.5px 0;transform:rotate(42deg) translate(-1px,-1px)}
+.check:focus-visible{outline:2px solid var(--pinheiro);outline-offset:2px}
+.corpo{flex:1;min-width:0}
+.titulo{word-break:break-word}
+.meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:3px;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.04em}
+.tag{padding:1px 5px;border-radius:2px;background:var(--pinheiro-claro);color:var(--pinheiro);
+  text-transform:uppercase;letter-spacing:.1em;font-size:9px}
+.tag.c1{background:#E4EAF2;color:#2A4A72}
+.tag.c2{background:#F2E7E3;color:#8A4530}
+.tag.c3{background:#EDE8F2;color:#553F73}
+.tag.c4{background:var(--pinheiro-claro);color:var(--pinheiro)}
+.tag.c5{background:#F4EBDC;color:#7A5514}
+.tag.c6{background:#DFEAEC;color:#215C66}
+.selo{color:var(--carimbo);font-weight:600}
+.selo.aguard{color:var(--ambar)}
+.acoes{display:flex;gap:4px;opacity:0;transition:opacity .12s}
+.tarefa:hover .acoes,.tarefa:focus-within .acoes{opacity:1}
+.acoes button{border:none;background:none;padding:2px 4px;font-family:"IBM Plex Mono",monospace;
+  font-size:10px;color:var(--tinta-fraca);letter-spacing:.06em}
+.acoes button:hover{color:var(--carimbo);background:none}
+.vazio{color:var(--tinta-fraca);font-style:italic;padding:10px 0;font-size:13px}
+
+/* ---------- formulário ---------- */
+.form{margin-top:16px;border-top:1px solid var(--linha);padding-top:14px}
+.form input[type=text]{width:100%;border:none;border-bottom:1.5px solid var(--linha);
+  background:none;font:inherit;padding:6px 2px;color:var(--tinta)}
+.form input[type=text]:focus{outline:none;border-bottom-color:var(--pinheiro)}
+.form input::placeholder{color:#A9AEA5}
+.opcoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.opcoes select{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:5px 7px;
+  border:1px solid var(--linha);border-radius:var(--raio);background:var(--superficie);color:var(--tinta)}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;padding:5px 9px}
+.chip[aria-pressed="true"]{background:var(--carimbo);color:#fff;border-color:var(--carimbo)}
+.add{margin-left:auto;background:var(--tinta);color:var(--papel);border-color:var(--tinta);
+  font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;letter-spacing:.03em}
+
+/* ---------- prioridades ---------- */
+.prio{counter-reset:p}
+.prio .tarefa .corpo::before{counter-increment:p;content:counter(p);
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--carimbo);margin-right:6px}
+
+/* ---------- visão do mês ---------- */
+.mes{margin-top:20px;background:var(--superficie);border:1px solid var(--linha);
+  border-radius:var(--raio);padding:18px}
+.nav-mes{display:flex;gap:4px}
+.nav-mes button{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:2px 8px;line-height:1.3}
+.mes-cab{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:5px}
+.mes-cab span{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--tinta-fraca);text-align:center}
+.mes-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cel{border:1px solid var(--linha);border-radius:2px;background:var(--superficie);
+  min-height:52px;padding:5px 4px 4px;display:flex;flex-direction:column;gap:3px;
+  text-align:left;align-items:stretch;transition:border-color .12s,background .12s}
+.cel:hover{border-color:var(--tinta)}
+.cel .n{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--tinta);line-height:1}
+.cel.fora{background:#F4F5F2;border-color:#E2E5DF}
+.cel.fora .n{color:#B4B9B1}
+.cel.na-semana{background:var(--pinheiro-claro);border-color:#B9CFC4}
+.cel.hoje{border-color:var(--tinta);border-width:1.5px;padding:4.5px 3.5px 3.5px}
+.cel.hoje .n{font-weight:600}
+.mini{display:flex;flex-wrap:wrap;gap:2px;margin-top:auto}
+.mini i{width:5px;height:5px;border-radius:99px;background:var(--tinta-fraca)}
+.mini i.prazo{background:var(--carimbo)}
+.mini i.feita{background:transparent;box-shadow:inset 0 0 0 1px #BFC4BC}
+.mini .mais{font-family:"IBM Plex Mono",monospace;font-size:8px;color:var(--tinta-fraca);line-height:5px}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;padding-top:10px;
+  border-top:1px dotted var(--linha);
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--tinta-fraca)}
+.legenda span{display:flex;align-items:center;gap:5px}
+.legenda i{width:5px;height:5px;border-radius:99px;display:inline-block}
+
+/* ---------- arquivo ---------- */
+.arquivo{margin-top:20px;background:var(--superficie);border:1px solid var(--linha);
+  border-radius:var(--raio);padding:18px}
+.arquivo .titulo{text-decoration:line-through;text-decoration-color:var(--tinta-fraca);
+  color:var(--tinta-fraca)}
+.arquivo .dia-grupo{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--pinheiro);margin:14px 0 2px}
+.arquivo .dia-grupo:first-of-type{margin-top:0}
+.rodape{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-top:22px;padding-top:12px;border-top:1px solid var(--linha);
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--tinta-fraca)}
+.rodape button{font-family:"IBM Plex Mono",monospace;font-size:10.5px;padding:4px 9px}
+
+@media (max-width:760px){
+  body{padding:14px 10px 50px}
+  h1{font-size:23px}
+  .painel{grid-template-columns:1fr}
+  .col+.col{border-left:none;border-top:1px solid var(--linha)}
+  .aba{min-height:54px;padding:7px 4px}
+  .aba .dnum{font-size:16px}
+  .acoes{opacity:1}
+  .mes,.arquivo{padding:14px}
+  .mes-grade,.mes-cab{gap:3px}
+  .cel{min-height:42px;padding:3px 2px}
+  .cel .n{font-size:9.5px}
+  .mini i{width:4px;height:4px}
+  .mes-cab span{font-size:7.5px;letter-spacing:.04em}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="topo">
+    <div>
+      <span class="marca">Painel semanal de demandas</span>
+      <h1 id="tituloSemana">—</h1>
+    </div>
+    <div class="nav">
+      <button id="ant" aria-label="Semana anterior">←</button>
+      <button id="hojeBtn" class="hoje">hoje</button>
+      <button id="prox" aria-label="Próxima semana">→</button>
+    </div>
+  </header>
+
+  <div class="carga">
+    <div class="carga-linha"><i id="barra" style="width:0%"></i></div>
+    <div class="carga-txt">
+      <span id="cargaTxt">—</span>
+      <span id="cargaAlerta"></span>
+    </div>
+  </div>
+
+  <div class="regua" role="tablist" id="regua"></div>
+
+  <div class="painel">
+    <section class="col">
+      <div class="rotulo"><span id="rotuloDia">Dia</span><span id="contDia"></span></div>
+      <div id="listaDia"></div>
+
+      <div class="form">
+        <input type="text" id="novoTitulo" placeholder="Nova demanda para este dia…" autocomplete="off">
+        <div class="opcoes">
+          <select id="novaCategoria">
+            <option value="Doutorado">Doutorado</option>
+            <option value="Secretaria">Secretaria</option>
+            <option value="Advocacia">Advocacia</option>
+            <option value="Tráfico de Pessoas">Tráfico de Pessoas</option>
+            <option value="Extensão e Seleções">Extensão e Seleções</option>
+            <option value="Pessoal">Pessoal</option>
+          </select>
+          <button class="chip" id="chipPrazo" aria-pressed="false">prazo fatal</button>
+          <button class="chip" id="chipPrio" aria-pressed="false">prioridade</button>
+          <button class="add" id="addBtn">Adicionar</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="col">
+      <div class="rotulo">Prioridades da semana</div>
+      <div id="listaPrio" class="prio"></div>
+
+      <div class="rotulo" style="margin-top:26px">Aguardando terceiros</div>
+      <div id="listaAguard"></div>
+    </aside>
+  </div>
+
+  <section class="mes">
+    <div class="rotulo">
+      <span>Visão do mês · <span id="mesNome">—</span></span>
+      <span class="nav-mes">
+        <button id="mesAnt" aria-label="Mês anterior">←</button>
+        <button id="mesProx" aria-label="Próximo mês">→</button>
+      </span>
+    </div>
+    <div class="mes-cab" id="mesCab"></div>
+    <div class="mes-grade" id="mesGrade"></div>
+    <div class="legenda">
+      <span><i style="background:#6E736C"></i> em aberto</span>
+      <span><i style="background:#A3341F"></i> prazo fatal</span>
+      <span><i style="box-shadow:inset 0 0 0 1px #BFC4BC"></i> concluída</span>
+      <span>fundo verde = semana aberta acima · clique num dia para ir até ele</span>
+    </div>
+  </section>
+
+  <section class="arquivo">
+    <div class="rotulo"><span>Arquivo · concluídas nesta semana</span><span id="contArq"></span></div>
+    <div id="listaArq"></div>
+    <div class="rodape">
+      <span id="statusSalvo">—</span>
+      <span>
+        <button id="exportar">exportar semana (.md)</button>
+        <button id="backup">backup (.json)</button>
+        <button id="restaurar">restaurar</button>
+        <button id="limpar">apagar tudo</button>
+        <input type="file" id="arquivoJson" accept=".json" hidden>
+      </span>
+    </div>
+  </section>
+</div>
+
+<script>
+const KEY = "painel-semanal-v1";
+const DIAS = ["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
+const DIAS_C = ["SEG","TER","QUA","QUI","SEX","SÁB","DOM"];
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MESES_L = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho",
+  "Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const CAT_CLASSE = {Doutorado:"c1",Secretaria:"c2",Advocacia:"c3",Pessoal:"c4",
+  "Tráfico de Pessoas":"c5","Extensão e Seleções":"c6"};
+
+let tarefas = [];
+let refSegunda, diaSel, refMes;
+let novoPrazo = false, novoPrio = false;
+
+/* ---------- datas ---------- */
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function segundaDe(d){const x=new Date(d);const j=(x.getDay()+6)%7;x.setDate(x.getDate()-j);x.setHours(0,0,0,0);return x;}
+function somaDias(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function numSemana(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()+3-((x.getDay()+6)%7));
+  const p=new Date(x.getFullYear(),0,4);return 1+Math.round(((x-p)/864e5-3+((p.getDay()+6)%7))/7);}
+const semanaDatas = () => [0,1,2,3,4,5,6].map(i=>iso(somaDias(refSegunda,i)));
+
+/* ---------- persistência ---------- */
+/* ---------- persistência em camadas ----------
+   1. window.storage  → quando roda dentro do Claude
+   2. localStorage    → quando o .html é aberto direto no navegador
+   3. memória         → último recurso; avisa em vermelho no rodapé      */
+let modo = "memoria";
+
+async function carregar(){
+  // camada 1
+  try{
+    if(window.storage){
+      const r = await window.storage.get(KEY);
+      modo = "nuvem";
+      tarefas = (r && r.value) ? JSON.parse(r.value) : semear();
+      return;
+    }
+  }catch(e){
+    if(window.storage){ modo = "nuvem"; tarefas = semear(); return; }
+  }
+  // camada 2
+  try{
+    localStorage.setItem("__t","1"); localStorage.removeItem("__t");
+    modo = "local";
+    const bruto = localStorage.getItem(KEY);
+    tarefas = bruto ? JSON.parse(bruto) : semear();
+    return;
+  }catch(e){}
+  // camada 3
+  modo = "memoria";
+  tarefas = semear();
+}
+
+let salvarTimer, pendente = false;
+function salvar(){
+  pendente = true;
+  clearTimeout(salvarTimer);
+  salvarTimer = setTimeout(gravar, 250);
+}
+
+async function gravar(){
+  if(!pendente) return;
+  const dados = JSON.stringify(tarefas);
+  const hora = new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  if(modo === "nuvem"){
+    try{ await window.storage.set(KEY, dados); pendente = false;
+      marcarStatus("salvo na nuvem · "+hora); return; }
+    catch(e){ modo = "local"; }
+  }
+  if(modo === "local"){
+    try{ localStorage.setItem(KEY, dados); pendente = false;
+      marcarStatus("salvo neste navegador · "+hora); return; }
+    catch(e){ modo = "memoria"; }
+  }
+  marcarStatus("⚠ sem gravação — use \"backup (.json)\" antes de fechar");
+}
+
+// grava na hora se você fechar ou trocar de aba
+addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "hidden") gravar(); });
+addEventListener("pagehide", ()=>{
+  if(pendente && modo === "local"){ try{ localStorage.setItem(KEY, JSON.stringify(tarefas)); }catch(e){} }
+});
+function marcarStatus(t){ document.getElementById("statusSalvo").textContent = t; }
+
+function semear(){
+  const s = segundaDe(new Date());
+  const d = n => iso(somaDias(s,n));
+  return [
+    {id:id(),titulo:"Exemplo: revisar capítulo 2 da tese",dia:d(0),cat:"Doutorado",status:"pendente",prio:true,prazo:false},
+    {id:id(),titulo:"Exemplo: minutar ofício de resposta ao MPPE",dia:d(1),cat:"Secretaria",status:"pendente",prio:true,prazo:true},
+    {id:id(),titulo:"Exemplo: aguardando retorno do CNMP sobre a LAI",dia:d(2),cat:"Secretaria",status:"aguardando",prio:false,prazo:false}
+  ];
+}
+const id = () => Math.random().toString(36).slice(2,10);
+
+/* ---------- render ---------- */
+function render(){
+  const datas = semanaDatas();
+  const ini = somaDias(refSegunda,0), fim = somaDias(refSegunda,6);
+  document.getElementById("tituloSemana").innerHTML =
+    "Semana "+numSemana(ini)+' <span class="periodo">· '+ini.getDate()+" "+MESES[ini.getMonth()]+
+    " – "+fim.getDate()+" "+MESES[fim.getMonth()]+" "+fim.getFullYear()+"</span>";
+
+  const daSemana = tarefas.filter(t=>datas.includes(t.dia));
+  const feitas = daSemana.filter(t=>t.status==="concluida");
+  const pct = daSemana.length ? Math.round(feitas.length/daSemana.length*100) : 0;
+  document.getElementById("barra").style.width = pct+"%";
+  document.getElementById("cargaTxt").textContent =
+    feitas.length+" de "+daSemana.length+" concluídas · "+pct+"%";
+  const prazos = daSemana.filter(t=>t.prazo && t.status!=="concluida").length;
+  document.getElementById("cargaAlerta").innerHTML =
+    prazos ? '<span class="selo">'+prazos+" prazo"+(prazos>1?"s":"")+" fatal"+(prazos>1?"is":"")+" em aberto</span>" : "";
+
+  // régua
+  const hoje = iso(new Date());
+  const regua = document.getElementById("regua");
+  regua.innerHTML = "";
+  datas.forEach((dt,i)=>{
+    const doDia = tarefas.filter(t=>t.dia===dt);
+    const b = document.createElement("button");
+    b.className = "aba" + (dt===hoje?" hoje":"");
+    b.setAttribute("role","tab");
+    b.setAttribute("aria-selected", dt===diaSel);
+    b.innerHTML = '<span class="dsem">'+DIAS_C[i]+'</span><span class="dnum">'+
+      Number(dt.slice(8))+'</span><span class="pontos">'+
+      doDia.slice(0,9).map(t=>'<i class="'+(t.status==="concluida"?"feita":(t.prazo?"prazo":""))+'"></i>').join("")+
+      '</span>';
+    b.onclick = ()=>{ diaSel = dt; render(); };
+    regua.appendChild(b);
+  });
+
+  // dia selecionado
+  const i = datas.indexOf(diaSel);
+  document.getElementById("rotuloDia").textContent =
+    (i>=0 ? DIAS[i] : "Dia") + " · " + diaSel.slice(8,10)+"/"+diaSel.slice(5,7);
+  const ativas = tarefas.filter(t=>t.dia===diaSel && t.status!=="concluida");
+  document.getElementById("contDia").textContent = ativas.length ? ativas.length+" em aberto" : "";
+  pintar("listaDia", ativas, "Nada em aberto neste dia. Adicione abaixo.");
+
+  // prioridades
+  pintar("listaPrio", daSemana.filter(t=>t.prio && t.status!=="concluida"),
+    "Marque até 3 demandas como prioridade ao criá-las.", true);
+
+  // aguardando
+  pintar("listaAguard", tarefas.filter(t=>t.status==="aguardando"),
+    "Nada travado esperando resposta de outra pessoa.", true);
+
+  // arquivo
+  document.getElementById("contArq").textContent = feitas.length ? feitas.length+" itens" : "";
+  const arq = document.getElementById("listaArq");
+  arq.innerHTML = "";
+  if(!feitas.length){ arq.innerHTML = '<p class="vazio">Ainda nada concluído nesta semana.</p>'; }
+  else{
+    datas.forEach((dt,k)=>{
+      const g = feitas.filter(t=>t.dia===dt);
+      if(!g.length) return;
+      const h = document.createElement("div");
+      h.className = "dia-grupo";
+      h.textContent = DIAS[k]+" "+dt.slice(8,10)+"/"+dt.slice(5,7);
+      arq.appendChild(h);
+      g.forEach(t=>arq.appendChild(linha(t)));
+    });
+  }
+
+  renderMes();
+}
+
+function renderMes(){
+  const ano = refMes.getFullYear(), mes = refMes.getMonth();
+  document.getElementById("mesNome").textContent = MESES_L[mes] + " " + ano;
+
+  const cab = document.getElementById("mesCab");
+  if(!cab.childElementCount) cab.innerHTML = DIAS_C.map(d=>"<span>"+d+"</span>").join("");
+
+  const primeira = segundaDe(new Date(ano, mes, 1));
+  const ultimoDia = new Date(ano, mes+1, 0).getDate();
+  const linhas = Math.ceil((((new Date(ano,mes,1).getDay()+6)%7) + ultimoDia) / 7);
+  const hoje = iso(new Date());
+  const daSemana = semanaDatas();
+
+  const grade = document.getElementById("mesGrade");
+  grade.innerHTML = "";
+  for(let i = 0; i < linhas*7; i++){
+    const d = somaDias(primeira, i);
+    const dt = iso(d);
+    const doDia = tarefas.filter(t => t.dia === dt);
+    const abertas = doDia.filter(t => t.status !== "concluida");
+
+    const c = document.createElement("button");
+    c.className = "cel" +
+      (d.getMonth() !== mes ? " fora" : "") +
+      (daSemana.includes(dt) ? " na-semana" : "") +
+      (dt === hoje ? " hoje" : "");
+    c.setAttribute("aria-label", d.getDate() + " de " + MESES_L[d.getMonth()] + ": " +
+      (doDia.length ? abertas.length + " em aberto de " + doDia.length : "sem demandas"));
+
+    const pontos = doDia.slice(0,6).map(t =>
+      '<i class="' + (t.status === "concluida" ? "feita" : (t.prazo ? "prazo" : "")) + '"></i>').join("") +
+      (doDia.length > 6 ? '<span class="mais">+' + (doDia.length-6) + "</span>" : "");
+
+    c.innerHTML = '<span class="n">' + d.getDate() + '</span><span class="mini">' + pontos + '</span>';
+    c.onclick = () => { refSegunda = segundaDe(d); diaSel = dt; refMes = new Date(d.getFullYear(), d.getMonth(), 1); render(); };
+    grade.appendChild(c);
+  }
+}
+
+function pintar(alvo, lista, msgVazio, mostrarDia){
+  const el = document.getElementById(alvo);
+  el.innerHTML = "";
+  if(!lista.length){ el.innerHTML = '<p class="vazio">'+msgVazio+'</p>'; return; }
+  lista.forEach(t=>el.appendChild(linha(t,mostrarDia)));
+}
+
+function linha(t, mostrarDia){
+  const div = document.createElement("div");
+  div.className = "tarefa";
+
+  const chk = document.createElement("input");
+  chk.type = "checkbox"; chk.className = "check";
+  chk.checked = t.status==="concluida";
+  chk.setAttribute("aria-label","Concluir: "+t.titulo);
+  chk.onchange = ()=>{
+    t.status = chk.checked ? "concluida" : "pendente";
+    t.concluidaEm = chk.checked ? new Date().toISOString() : null;
+    salvar(); render();
+  };
+
+  const corpo = document.createElement("div");
+  corpo.className = "corpo";
+  const tit = document.createElement("div");
+  tit.className = "titulo"; tit.textContent = t.titulo;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.innerHTML =
+    '<span class="tag '+(CAT_CLASSE[t.cat]||"")+'">'+t.cat+"</span>" +
+    (mostrarDia ? "<span>"+t.dia.slice(8,10)+"/"+t.dia.slice(5,7)+"</span>" : "") +
+    (t.prazo && t.status!=="concluida" ? '<span class="selo">prazo fatal</span>' : "") +
+    (t.status==="aguardando" ? '<span class="selo aguard">aguardando</span>' : "");
+
+  const acoes = document.createElement("span");
+  acoes.className = "acoes";
+  if(t.status!=="concluida"){
+    const aBtn = document.createElement("button");
+    aBtn.textContent = t.status==="aguardando" ? "retomar" : "aguardando";
+    aBtn.title = "Marcar que a demanda depende de resposta de outra pessoa";
+    aBtn.onclick = ()=>{ t.status = t.status==="aguardando"?"pendente":"aguardando"; salvar(); render(); };
+    acoes.appendChild(aBtn);
+    const mBtn = document.createElement("button");
+    mBtn.textContent = "adiar"; mBtn.title = "Empurrar para o dia seguinte";
+    mBtn.onclick = ()=>{ t.dia = iso(somaDias(new Date(t.dia+"T12:00"),1)); salvar(); render(); };
+    acoes.appendChild(mBtn);
+  }
+  const xBtn = document.createElement("button");
+  xBtn.textContent = "excluir";
+  xBtn.onclick = ()=>{ tarefas = tarefas.filter(x=>x.id!==t.id); salvar(); render(); };
+  acoes.appendChild(xBtn);
+  meta.appendChild(acoes);
+
+  corpo.appendChild(tit); corpo.appendChild(meta);
+  div.appendChild(chk); div.appendChild(corpo);
+  return div;
+}
+
+/* ---------- ações ---------- */
+function adicionar(){
+  const inp = document.getElementById("novoTitulo");
+  const txt = inp.value.trim();
+  if(!txt){ inp.focus(); return; }
+  tarefas.push({id:id(),titulo:txt,dia:diaSel,cat:document.getElementById("novaCategoria").value,
+    status:"pendente",prio:novoPrio,prazo:novoPrazo});
+  inp.value = "";
+  novoPrio = novoPrazo = false;
+  document.getElementById("chipPrio").setAttribute("aria-pressed","false");
+  document.getElementById("chipPrazo").setAttribute("aria-pressed","false");
+  salvar(); render(); inp.focus();
+}
+
+function exportar(){
+  const datas = semanaDatas();
+  const ini = somaDias(refSegunda,0);
+  let md = "# Semana "+numSemana(ini)+" — "+ini.toLocaleDateString("pt-BR")+"\n";
+  datas.forEach((dt,i)=>{
+    const g = tarefas.filter(t=>t.dia===dt);
+    if(!g.length) return;
+    md += "\n## "+DIAS[i]+" "+dt.slice(8,10)+"/"+dt.slice(5,7)+"\n";
+    g.forEach(t=>{
+      md += "- ["+(t.status==="concluida"?"x":" ")+"] "+t.titulo+" ("+t.cat+")"+
+        (t.prazo?" **PRAZO FATAL**":"")+(t.status==="aguardando"?" _aguardando terceiros_":"")+"\n";
+    });
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([md],{type:"text/markdown"}));
+  a.download = "semana-"+numSemana(ini)+".md"; a.click();
+}
+
+/* ---------- início ---------- */
+(async function(){
+  refSegunda = segundaDe(new Date());
+  diaSel = iso(new Date());
+  refMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  await carregar();
+  render();
+  marcarStatus(
+    modo === "nuvem"   ? "gravando na nuvem do Claude" :
+    modo === "local"   ? "gravando neste navegador" :
+    "⚠ este navegador não permite gravação — use backup (.json)");
+
+  const sincMes = ()=>{ const m = somaDias(refSegunda,3); refMes = new Date(m.getFullYear(), m.getMonth(), 1); };
+  document.getElementById("ant").onclick = ()=>{ refSegunda = somaDias(refSegunda,-7); diaSel = iso(refSegunda); sincMes(); render(); };
+  document.getElementById("prox").onclick = ()=>{ refSegunda = somaDias(refSegunda,7); diaSel = iso(refSegunda); sincMes(); render(); };
+  document.getElementById("hojeBtn").onclick = ()=>{ refSegunda = segundaDe(new Date()); diaSel = iso(new Date()); sincMes(); render(); };
+  document.getElementById("mesAnt").onclick = ()=>{ refMes = new Date(refMes.getFullYear(), refMes.getMonth()-1, 1); renderMes(); };
+  document.getElementById("mesProx").onclick = ()=>{ refMes = new Date(refMes.getFullYear(), refMes.getMonth()+1, 1); renderMes(); };
+  document.getElementById("addBtn").onclick = adicionar;
+  document.getElementById("novoTitulo").addEventListener("keydown", e=>{ if(e.key==="Enter") adicionar(); });
+  document.getElementById("chipPrazo").onclick = function(){ novoPrazo=!novoPrazo; this.setAttribute("aria-pressed",novoPrazo); };
+  document.getElementById("chipPrio").onclick = function(){ novoPrio=!novoPrio; this.setAttribute("aria-pressed",novoPrio); };
+  document.getElementById("exportar").onclick = exportar;
+  document.getElementById("backup").onclick = ()=>{
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(tarefas,null,1)],{type:"application/json"}));
+    a.download = "backup-demandas-"+iso(new Date())+".json"; a.click();
+  };
+  const campo = document.getElementById("arquivoJson");
+  document.getElementById("restaurar").onclick = ()=>campo.click();
+  campo.onchange = ()=>{
+    const f = campo.files[0]; if(!f) return;
+    const fr = new FileReader();
+    fr.onload = ()=>{
+      try{
+        const d = JSON.parse(fr.result);
+        if(!Array.isArray(d)) throw 0;
+        if(!confirm("Substituir as "+tarefas.length+" demandas atuais pelas "+d.length+" do backup?")) return;
+        tarefas = d; salvar(); render();
+      }catch(e){ alert("Arquivo inválido. Selecione um backup .json gerado por este painel."); }
+      campo.value = "";
+    };
+    fr.readAsText(f);
+  };
+  document.getElementById("limpar").onclick = ()=>{
+    if(confirm("Apagar todas as demandas de todas as semanas? Isso não tem volta.")){
+      tarefas = []; salvar(); render();
+    }
+  };
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
