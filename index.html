@@ -128,6 +128,29 @@ button:focus-visible{outline:2px solid var(--pinheiro);outline-offset:2px}
 .acoes button:hover{color:var(--carimbo);background:none}
 .vazio{color:var(--tinta-fraca);font-style:italic;padding:10px 0;font-size:13px}
 
+/* ---------- compromissos ---------- */
+.sub{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--tinta-fraca);margin:2px 0 6px;
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sub.espaco{margin-top:18px}
+.sub em{font-style:normal;color:var(--pinheiro);letter-spacing:.04em}
+.sub em.cheio{color:var(--carimbo)}
+.tarefa.evento{border-left:2px solid var(--pinheiro);padding-left:8px;background:#F6F8F6}
+.tarefa.evento.conflito{border-left-color:var(--carimbo);background:#FBF3F1}
+.hora{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:500;
+  color:var(--pinheiro);margin-right:7px;white-space:nowrap}
+.tarefa.evento.conflito .hora{color:var(--carimbo)}
+.aviso-conflito{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--carimbo);
+  margin:6px 0 0}
+.opcoes input[type=time]{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:4px 6px;
+  border:1px solid var(--linha);border-radius:var(--raio);background:var(--superficie);color:var(--tinta)}
+.tipo{display:inline-flex;border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+.tipo button{border:none;border-radius:0;font-family:"IBM Plex Mono",monospace;font-size:10px;
+  letter-spacing:.08em;text-transform:uppercase;padding:5px 10px}
+.tipo button[aria-pressed="true"]{background:var(--tinta);color:var(--papel)}
+.pontos i.ev,.mini i.ev{border-radius:1px;background:var(--pinheiro)}
+.pontos i.ev.feita,.mini i.ev.feita{background:transparent;box-shadow:inset 0 0 0 1px var(--linha)}
+
 /* ---------- formulário ---------- */
 .form{margin-top:16px;border-top:1px solid var(--linha);padding-top:14px}
 .form input[type=text]{width:100%;border:none;border-bottom:1.5px solid var(--linha);
@@ -235,11 +258,27 @@ button:focus-visible{outline:2px solid var(--pinheiro);outline-offset:2px}
   <div class="painel">
     <section class="col">
       <div class="rotulo"><span id="rotuloDia">Dia</span><span id="contDia"></span></div>
-      <div id="listaDia"></div>
+      <div id="blocoEventos"></div>
+      <div id="blocoTarefas"></div>
 
       <div class="form">
         <input type="text" id="novoTitulo" placeholder="Nova demanda para este dia…" autocomplete="off">
         <div class="opcoes">
+          <span class="tipo">
+            <button id="tipoTarefa" aria-pressed="true">tarefa</button>
+            <button id="tipoEvento" aria-pressed="false">compromisso</button>
+          </span>
+          <input type="time" id="novaHora" value="09:00" hidden>
+          <select id="novaDuracao" hidden>
+            <option value="15">15 min</option>
+            <option value="30">30 min</option>
+            <option value="60" selected>1 h</option>
+            <option value="90">1 h 30</option>
+            <option value="120">2 h</option>
+            <option value="180">3 h</option>
+            <option value="240">4 h</option>
+            <option value="0">dia todo</option>
+          </select>
           <select id="novaCategoria">
             <option value="Doutorado">Doutorado</option>
             <option value="Secretaria">Secretaria</option>
@@ -278,6 +317,7 @@ button:focus-visible{outline:2px solid var(--pinheiro);outline-offset:2px}
       <span><i style="background:#6E736C"></i> em aberto</span>
       <span><i style="background:#A3341F"></i> prazo fatal</span>
       <span><i style="box-shadow:inset 0 0 0 1px #BFC4BC"></i> concluída</span>
+      <span><i style="background:#2E5E4E;border-radius:1px"></i> compromisso</span>
       <span>fundo verde = semana aberta acima · clique num dia para ir até ele</span>
     </div>
   </section>
@@ -289,6 +329,7 @@ button:focus-visible{outline:2px solid var(--pinheiro);outline-offset:2px}
       <span id="statusSalvo">—</span>
       <span>
         <button id="exportar">exportar semana (.md)</button>
+        <button id="diag">diagnóstico</button>
         <button id="backup">backup (.json)</button>
         <button id="restaurar">restaurar</button>
         <button id="limpar">apagar tudo</button>
@@ -381,7 +422,13 @@ addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "hidd
 addEventListener("pagehide", ()=>{
   if(pendente && modo === "local"){ try{ localStorage.setItem(KEY, JSON.stringify(tarefas)); }catch(e){} }
 });
-function marcarStatus(t){ document.getElementById("statusSalvo").textContent = t; }
+function marcarStatus(t){
+  const el = document.getElementById("statusSalvo");
+  el.textContent = t;
+  const ruim = t.indexOf("\u26a0") === 0;
+  el.style.color = ruim ? "var(--carimbo)" : "";
+  el.style.fontWeight = ruim ? "600" : "";
+}
 
 function semear(){
   const s = segundaDe(new Date());
@@ -393,6 +440,29 @@ function semear(){
   ];
 }
 const id = () => Math.random().toString(36).slice(2,10);
+
+/* ---------- horários ---------- */
+// Compatível com dados antigos: sem "tipo" definido = tarefa.
+const ehEvento = t => t.tipo === "evento";
+const min = hhmm => { const [h,m] = (hhmm||"00:00").split(":").map(Number); return h*60+m; };
+const hhmm = n => String(Math.floor(n/60)%24).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+const dur = n => n >= 60 ? (Math.floor(n/60)+"h"+(n%60 ? String(n%60).padStart(2,"0") : "")) : n+"min";
+function faixa(t){
+  if(!t.duracao) return t.hora + " · dia todo";
+  return t.hora + "–" + hhmm(min(t.hora) + t.duracao);
+}
+// ordena por horário; eventos sem hora vão para o fim
+const porHora = (a,b) => min(a.hora) - min(b.hora);
+// devolve o conjunto de ids de eventos que se sobrepõem
+function conflitos(evs){
+  const s = new Set();
+  const ord = [...evs].filter(e => e.duracao).sort(porHora);
+  for(let i=1;i<ord.length;i++){
+    const ant = ord[i-1], atu = ord[i];
+    if(min(atu.hora) < min(ant.hora) + ant.duracao){ s.add(ant.id); s.add(atu.id); }
+  }
+  return s;
+}
 
 /* ---------- render ---------- */
 function render(){
@@ -424,7 +494,8 @@ function render(){
     b.setAttribute("aria-selected", dt===diaSel);
     b.innerHTML = '<span class="dsem">'+DIAS_C[i]+'</span><span class="dnum">'+
       Number(dt.slice(8))+'</span><span class="pontos">'+
-      doDia.slice(0,9).map(t=>'<i class="'+(t.status==="concluida"?"feita":(t.prazo?"prazo":""))+'"></i>').join("")+
+      doDia.slice(0,9).map(t=>'<i class="'+(ehEvento(t)?"ev ":"")+
+        (t.status==="concluida"?"feita":(t.prazo?"prazo":""))+'"></i>').join("")+
       '</span>';
     b.onclick = ()=>{ diaSel = dt; render(); };
     regua.appendChild(b);
@@ -434,12 +505,58 @@ function render(){
   const i = datas.indexOf(diaSel);
   document.getElementById("rotuloDia").textContent =
     (i>=0 ? DIAS[i] : "Dia") + " · " + diaSel.slice(8,10)+"/"+diaSel.slice(5,7);
-  const ativas = tarefas.filter(t=>t.dia===diaSel && t.status!=="concluida");
-  document.getElementById("contDia").textContent = ativas.length ? ativas.length+" em aberto" : "";
-  pintar("listaDia", ativas, "Nada em aberto neste dia. Adicione abaixo.");
+
+  const doDiaAtivo = tarefas.filter(t=>t.dia===diaSel && t.status!=="concluida");
+  const evs = doDiaAtivo.filter(ehEvento).sort(porHora);
+  const tfs = doDiaAtivo.filter(t=>!ehEvento(t));
+  document.getElementById("contDia").textContent =
+    doDiaAtivo.length ? doDiaAtivo.length+" em aberto" : "";
+
+  // compromissos
+  const bloco = document.getElementById("blocoEventos");
+  bloco.innerHTML = "";
+  if(evs.length){
+    const comprometido = evs.reduce((s,e)=>s + (e.duracao||0), 0);
+    const cheio = comprometido >= 300;
+    const cab = document.createElement("div");
+    cab.className = "sub";
+    cab.innerHTML = "<span>Compromissos</span><em class='"+(cheio?"cheio":"")+"'>"+
+      dur(comprometido)+" comprometid"+(comprometido===60?"a":"as")+
+      (cheio ? " · dia carregado" : "")+"</span>";
+    bloco.appendChild(cab);
+
+    const conf = conflitos(evs);
+    evs.forEach(e => bloco.appendChild(linha(e, false, conf.has(e.id))));
+    if(conf.size){
+      const av = document.createElement("p");
+      av.className = "aviso-conflito";
+      av.textContent = "⚠ há compromissos sobrepostos neste dia";
+      bloco.appendChild(av);
+    }
+  }
+
+  // tarefas
+  const bt = document.getElementById("blocoTarefas");
+  bt.innerHTML = "";
+  if(evs.length){
+    const cab = document.createElement("div");
+    cab.className = "sub espaco";
+    cab.innerHTML = "<span>A fazer</span>";
+    bt.appendChild(cab);
+  }
+  if(!tfs.length){
+    const p = document.createElement("p");
+    p.className = "vazio";
+    p.textContent = evs.length ? "Nenhuma tarefa além dos compromissos."
+                               : "Nada em aberto neste dia. Adicione abaixo.";
+    bt.appendChild(p);
+  } else {
+    tfs.forEach(t => bt.appendChild(linha(t)));
+  }
 
   // prioridades
-  pintar("listaPrio", daSemana.filter(t=>t.prio && t.status!=="concluida"),
+  pintar("listaPrio", daSemana.filter(t=>t.prio && t.status!=="concluida")
+           .sort((x,y)=> x.dia.localeCompare(y.dia)),
     "Marque até 3 demandas como prioridade ao criá-las.", true);
 
   // aguardando
@@ -496,7 +613,8 @@ function renderMes(){
       (doDia.length ? abertas.length + " em aberto de " + doDia.length : "sem demandas"));
 
     const pontos = doDia.slice(0,6).map(t =>
-      '<i class="' + (t.status === "concluida" ? "feita" : (t.prazo ? "prazo" : "")) + '"></i>').join("") +
+      '<i class="' + (ehEvento(t) ? "ev " : "") +
+      (t.status === "concluida" ? "feita" : (t.prazo ? "prazo" : "")) + '"></i>').join("") +
       (doDia.length > 6 ? '<span class="mais">+' + (doDia.length-6) + "</span>" : "");
 
     c.innerHTML = '<span class="n">' + d.getDate() + '</span><span class="mini">' + pontos + '</span>';
@@ -512,9 +630,9 @@ function pintar(alvo, lista, msgVazio, mostrarDia){
   lista.forEach(t=>el.appendChild(linha(t,mostrarDia)));
 }
 
-function linha(t, mostrarDia){
+function linha(t, mostrarDia, emConflito){
   const div = document.createElement("div");
-  div.className = "tarefa";
+  div.className = "tarefa" + (ehEvento(t) ? " evento" : "") + (emConflito ? " conflito" : "");
 
   const chk = document.createElement("input");
   chk.type = "checkbox"; chk.className = "check";
@@ -529,7 +647,15 @@ function linha(t, mostrarDia){
   const corpo = document.createElement("div");
   corpo.className = "corpo";
   const tit = document.createElement("div");
-  tit.className = "titulo"; tit.textContent = t.titulo;
+  tit.className = "titulo";
+  if(ehEvento(t)){
+    const h = document.createElement("span");
+    h.className = "hora"; h.textContent = faixa(t);
+    tit.appendChild(h);
+    tit.appendChild(document.createTextNode(t.titulo));
+  } else {
+    tit.textContent = t.titulo;
+  }
   const meta = document.createElement("div");
   meta.className = "meta";
   meta.innerHTML =
@@ -563,17 +689,36 @@ function linha(t, mostrarDia){
 }
 
 /* ---------- ações ---------- */
+let novoTipo = "tarefa";
+
 function adicionar(){
   const inp = document.getElementById("novoTitulo");
   const txt = inp.value.trim();
   if(!txt){ inp.focus(); return; }
-  tarefas.push({id:id(),titulo:txt,dia:diaSel,cat:document.getElementById("novaCategoria").value,
-    status:"pendente",prio:novoPrio,prazo:novoPrazo});
+  const nova = {id:id(),titulo:txt,dia:diaSel,cat:document.getElementById("novaCategoria").value,
+    status:"pendente",prio:novoPrio,prazo:novoPrazo,tipo:novoTipo};
+  if(novoTipo === "evento"){
+    nova.hora = document.getElementById("novaHora").value || "09:00";
+    nova.duracao = Number(document.getElementById("novaDuracao").value);
+  }
+  tarefas.push(nova);
   inp.value = "";
   novoPrio = novoPrazo = false;
   document.getElementById("chipPrio").setAttribute("aria-pressed","false");
   document.getElementById("chipPrazo").setAttribute("aria-pressed","false");
   salvar(); render(); inp.focus();
+}
+
+function trocarTipo(t){
+  novoTipo = t;
+  const ev = t === "evento";
+  document.getElementById("tipoTarefa").setAttribute("aria-pressed", !ev);
+  document.getElementById("tipoEvento").setAttribute("aria-pressed", ev);
+  document.getElementById("novaHora").hidden = !ev;
+  document.getElementById("novaDuracao").hidden = !ev;
+  document.getElementById("chipPrazo").hidden = ev;   // compromisso não tem prazo fatal
+  document.getElementById("novoTitulo").placeholder =
+    ev ? "Novo compromisso para este dia…" : "Nova demanda para este dia…";
 }
 
 function exportar(){
@@ -585,7 +730,8 @@ function exportar(){
     if(!g.length) return;
     md += "\n## "+DIAS[i]+" "+dt.slice(8,10)+"/"+dt.slice(5,7)+"\n";
     g.forEach(t=>{
-      md += "- ["+(t.status==="concluida"?"x":" ")+"] "+t.titulo+" ("+t.cat+")"+
+      md += "- ["+(t.status==="concluida"?"x":" ")+"] "+
+        (ehEvento(t) ? "**"+faixa(t)+"** " : "")+t.titulo+" ("+t.cat+")"+
         (t.prazo?" **PRAZO FATAL**":"")+(t.status==="aguardando"?" _aguardando terceiros_":"")+"\n";
     });
   });
@@ -613,10 +759,43 @@ function exportar(){
   document.getElementById("mesAnt").onclick = ()=>{ refMes = new Date(refMes.getFullYear(), refMes.getMonth()-1, 1); renderMes(); };
   document.getElementById("mesProx").onclick = ()=>{ refMes = new Date(refMes.getFullYear(), refMes.getMonth()+1, 1); renderMes(); };
   document.getElementById("addBtn").onclick = adicionar;
+  document.getElementById("tipoTarefa").onclick = ()=>trocarTipo("tarefa");
+  document.getElementById("tipoEvento").onclick = ()=>trocarTipo("evento");
   document.getElementById("novoTitulo").addEventListener("keydown", e=>{ if(e.key==="Enter") adicionar(); });
   document.getElementById("chipPrazo").onclick = function(){ novoPrazo=!novoPrazo; this.setAttribute("aria-pressed",novoPrazo); };
   document.getElementById("chipPrio").onclick = function(){ novoPrio=!novoPrio; this.setAttribute("aria-pressed",novoPrio); };
   document.getElementById("exportar").onclick = exportar;
+  document.getElementById("diag").onclick = ()=>{
+    let ls = "—", erro = "—", guardado = "—";
+    try{
+      localStorage.setItem("__t","1"); localStorage.removeItem("__t");
+      ls = "funciona";
+      const b = localStorage.getItem(KEY);
+      guardado = b ? (b.length+" caracteres, "+(JSON.parse(b).length)+" demandas") : "VAZIO (nada gravado)";
+    }catch(e){ ls = "BLOQUEADO"; erro = e.name+": "+e.message; }
+
+    const app = matchMedia("(display-mode: standalone)").matches;
+    const rel =
+      "DIAGNÓSTICO DE GRAVAÇÃO\n"+
+      "------------------------------\n"+
+      "Endereço:        "+location.protocol+"//"+location.host+"\n"+
+      "Abriu como:      "+(app ? "app instalado (Dock)" : "aba de navegador")+"\n"+
+      "Navegador:       "+navigator.userAgent.slice(0,90)+"\n"+
+      "------------------------------\n"+
+      "Camada em uso:   "+modo+"\n"+
+      "window.storage:  "+(window.storage ? "existe" : "não existe")+"\n"+
+      "localStorage:    "+ls+"\n"+
+      "Erro:            "+erro+"\n"+
+      "Já gravado:      "+guardado+"\n"+
+      "Na tela agora:   "+tarefas.length+" demandas\n"+
+      "Gravação pendente: "+(pendente ? "SIM" : "não")+"\n"+
+      "------------------------------\n"+
+      "Service worker:  "+("serviceWorker" in navigator ? "suportado" : "não suportado")+"\n"+
+      "Cookies:         "+(navigator.cookieEnabled ? "permitidos" : "BLOQUEADOS");
+
+    navigator.clipboard && navigator.clipboard.writeText(rel).catch(()=>{});
+    alert(rel + "\n\n(copiado para a área de transferência)");
+  };
   document.getElementById("backup").onclick = ()=>{
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(tarefas,null,1)],{type:"application/json"}));

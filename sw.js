@@ -1,6 +1,6 @@
 /* Service worker: guarda o app em cache para abrir sem internet.
    Ao publicar uma versão nova do index.html, troque o número do CACHE. */
-const CACHE = "demandas-v1";
+const CACHE = "demandas-v3";
 const ARQUIVOS = [
   "./",
   "./index.html",
